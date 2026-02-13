@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Opendoor PR Leaderboard</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --accent: #58a6ff;
+    --accent-hover: #79c0ff;
+    --green: #3fb950;
+    --yellow: #d29922;
+    --red: #f85149;
+    --purple: #bc8cff;
+    --row-hover: #1c2128;
+    --total-row: #1a1f2b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  .container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  h1 {
+    font-size: 20px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  h1 .logo { font-size: 24px; }
+
+  .setup-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .token-input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    width: 280px;
+    font-family: monospace;
+  }
+
+  .token-input::placeholder { color: var(--text-muted); }
+
+  .filters {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  .filter-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .filter-group label {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+  }
+
+  select, input[type="date"] {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  select:hover, input[type="date"]:hover { border-color: var(--accent); }
+
+  .btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+
+  .btn:hover { background: var(--accent-hover); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn-secondary {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .btn-secondary:hover { border-color: var(--accent); }
+
+  .status {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .status .count { color: var(--accent); font-weight: 600; }
+  .spinner { display: inline-block; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    table-layout: fixed;
+  }
+
+  th {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 2px solid var(--border);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+
+  th:hover { color: var(--accent); }
+
+  th.sorted-asc::after { content: " ▲"; color: var(--accent); }
+  th.sorted-desc::after { content: " ▼"; color: var(--accent); }
+
+  th:nth-child(1) { width: 180px; }
+  th:nth-child(2) { width: 180px; }
+
+  td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tr:hover td { background: var(--row-hover); }
+
+  tr.total-row td {
+    background: var(--total-row);
+    font-weight: 600;
+    border-bottom: 2px solid var(--border);
+  }
+
+  tr.total-row td:nth-child(2) {
+    color: var(--text-muted);
+    font-style: italic;
+  }
+
+  .user-cell {
+    font-weight: 600;
+    color: var(--accent);
+    word-break: break-all;
+    white-space: normal;
+    display: flex;
+  }
+
+  .user-cell .rank {
+    flex-shrink: 0;
+    width: 32px;
+    text-align: right;
+    margin-right: 6px;
+  }
+
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .num-zero { color: var(--text-muted); }
+  .num-high { color: var(--green); font-weight: 600; }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+
+  .empty-state h2 { font-size: 18px; margin-bottom: 8px; color: var(--text); }
+
+  .help-text {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  .help-text code {
+    background: var(--surface);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+  }
+
+  .period-display {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-left: auto;
+  }
+
+  .rank { color: var(--text-muted); font-size: 12px; }
+  .rank-1 { color: #ffd700; }
+  .rank-2 { color: #c0c0c0; }
+  .rank-3 { color: #cd7f32; }
+
+  .source-tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 16px;
+  }
+
+  .source-tab {
+    padding: 8px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .source-tab:first-child { border-radius: 6px 0 0 6px; }
+  .source-tab:last-child { border-radius: 0 6px 6px 0; border-left: none; }
+
+  .source-tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .source-panel { display: none; }
+  .source-panel.active { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+
+  .json-textarea {
+    width: 100%;
+    min-height: 120px;
+    max-height: 300px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: monospace;
+    font-size: 12px;
+    padding: 12px;
+    border-radius: 6px;
+    resize: vertical;
+    flex: 1;
+  }
+
+  .json-textarea::placeholder { color: var(--text-muted); }
+  .json-textarea:focus { outline: none; border-color: var(--accent); }
+
+  .json-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .cli-hint {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    display: none;
+  }
+
+  .cli-hint.active { display: block; }
+
+  .cli-hint code {
+    background: var(--bg);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    color: var(--green);
+  }
+
+  .api-panel { align-items: center !important; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1><span class="logo">&#x1F3C6;</span> Opendoor PR Leaderboard</h1>
+  </header>
+
+  <div class="source-tabs">
+    <button class="source-tab active" onclick="switchSource('json')">Paste JSON</button>
+    <button class="source-tab" onclick="switchSource('api')">GitHub API</button>
+  </div>
+
+  <div class="source-panel active" id="panel-json">
+    <textarea class="json-textarea" id="jsonInput" placeholder='Paste JSON from fetch.sh here...
+
+Run:  ./fetch.sh --repo code | pbcopy
+Then: Cmd+V here'></textarea>
+    <div class="json-actions">
+      <button class="btn" onclick="loadJSON()">Load</button>
+      <button class="btn btn-secondary" onclick="loadSampleData()">Sample</button>
+    </div>
+  </div>
+
+  <div class="cli-hint active" id="cliHint">
+    Fetch data with <code>gh</code> CLI (no PAT approval needed): <code>./fetch.sh | pbcopy</code> &nbsp; or &nbsp;
+    <code>./fetch.sh --repo code --trailing 30 | pbcopy</code> &nbsp; then paste above.
+  </div>
+
+  <div class="source-panel" id="panel-api">
+    <input type="password" class="token-input" id="token" placeholder="GitHub PAT with repo scope" />
+    <button class="btn" id="fetchBtn" onclick="fetchData()">Fetch via API</button>
+  </div>
+
+  <div class="filters">
+    <div class="filter-group">
+      <label>Period</label>
+      <select id="period" onchange="onPeriodChange()">
+        <option value="last-month">Last Calendar Month</option>
+        <option value="trailing-30">Trailing 30 Days</option>
+        <option value="trailing-90">Trailing 90 Days</option>
+        <option value="custom">Custom Range</option>
+      </select>
+    </div>
+    <div class="filter-group" id="customDates" style="display:none">
+      <input type="date" id="since" />
+      <span style="color:var(--text-muted)">to</span>
+      <input type="date" id="until" />
+    </div>
+    <div class="filter-group">
+      <label>Repo</label>
+      <select id="repoFilter" onchange="renderTable()">
+        <option value="">All Repos</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>User</label>
+      <select id="userFilter" onchange="renderTable()">
+        <option value="">All Users</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Min Activity</label>
+      <select id="minActivity" onchange="renderTable()">
+        <option value="0">0</option>
+        <option value="1" selected>1</option>
+        <option value="5">5+</option>
+        <option value="10">10+</option>
+        <option value="25">25+</option>
+      </select>
+    </div>
+    <div class="period-display" id="periodDisplay"></div>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <div id="tableContainer">
+    <div class="empty-state" id="emptyState">
+      <h2>Get Started</h2>
+      <p class="help-text">
+        <strong>Option 1 — Paste JSON (recommended)</strong><br>
+        Use the <code>gh</code> CLI via <code>fetch.sh</code> to pull data, then paste it above.<br>
+        <code>./fetch.sh --repo code | pbcopy</code><br><br>
+        <strong>Option 2 — Direct API</strong><br>
+        Switch to "GitHub API" tab and enter a PAT with <code>repo</code> scope.<br>
+        (Requires org approval for org-scoped tokens)
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+const ORG = "opendoor-labs";
+let rawPRs = [];
+let leaderboard = {};
+let currentSort = { key: "total_activity", dir: "desc" };
+
+// Source tab switching
+function switchSource(tab) {
+  document.querySelectorAll(".source-tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".source-panel").forEach(p => p.classList.remove("active"));
+  document.getElementById(`panel-${tab}`).classList.add("active");
+  document.querySelector(`.source-tab[onclick*="${tab}"]`).classList.add("active");
+  document.getElementById("cliHint").classList.toggle("active", tab === "json");
+}
+
+// Load pasted JSON
+function loadJSON() {
+  const input = document.getElementById("jsonInput").value.trim();
+  if (!input) { alert("Paste JSON from fetch.sh first."); return; }
+
+  try {
+    const data = JSON.parse(input);
+
+    // Support both raw array of PRs and the {meta, prs} wrapper from fetch.sh
+    let prs, since, until;
+    if (data.prs && Array.isArray(data.prs)) {
+      prs = data.prs;
+      since = data.meta?.since;
+      until = data.meta?.until;
+    } else if (Array.isArray(data)) {
+      prs = data;
+    } else {
+      throw new Error("Expected {meta, prs} object or array of PR nodes");
+    }
+
+    // Use meta dates or fall back to UI date range
+    if (!since || !until) {
+      const range = getDateRange();
+      since = since || range.since;
+      until = until || range.until;
+    }
+
+    rawPRs = prs;
+    document.getElementById("periodDisplay").textContent = `${since} to ${until}`;
+    leaderboard = buildLeaderboard(prs, since, until);
+    populateFilters(leaderboard);
+    renderTable();
+    setStatus(`Loaded <span class="count">${prs.length}</span> PRs from pasted JSON (${since} to ${until})`);
+  } catch (e) {
+    setStatus(`<span style="color:var(--red)">JSON parse error: ${e.message}</span>`);
+    console.error(e);
+  }
+}
+
+// Sample data for testing the UI without any API calls
+function loadSampleData() {
+  const sample = {
+    meta: { org: "sample-org", since: "2026-01-01", until: "2026-01-31", total: 8 },
+    prs: [
+      { number: 1, author: { login: "alice" }, repository: { name: "code" }, createdAt: "2026-01-05T10:00:00Z", mergedAt: "2026-01-06T10:00:00Z", state: "MERGED",
+        reviews: { nodes: [
+          { author: { login: "bob" }, state: "APPROVED", createdAt: "2026-01-05T14:00:00Z" },
+          { author: { login: "carol" }, state: "COMMENTED", createdAt: "2026-01-05T15:00:00Z" },
+        ]},
+        comments: { nodes: [{ author: { login: "carol" }, createdAt: "2026-01-05T16:00:00Z" }] }},
+      { number: 2, author: { login: "alice" }, repository: { name: "web" }, createdAt: "2026-01-10T10:00:00Z", mergedAt: "2026-01-11T10:00:00Z", state: "MERGED",
+        reviews: { nodes: [{ author: { login: "bob" }, state: "APPROVED", createdAt: "2026-01-10T14:00:00Z" }]},
+        comments: { nodes: [] }},
+      { number: 3, author: { login: "bob" }, repository: { name: "code" }, createdAt: "2026-01-12T10:00:00Z", mergedAt: "2026-01-13T10:00:00Z", state: "MERGED",
+        reviews: { nodes: [
+          { author: { login: "alice" }, state: "CHANGES_REQUESTED", createdAt: "2026-01-12T14:00:00Z" },
+          { author: { login: "alice" }, state: "APPROVED", createdAt: "2026-01-12T18:00:00Z" },
+        ]},
+        comments: { nodes: [{ author: { login: "dave" }, createdAt: "2026-01-12T15:00:00Z" }] }},
+      { number: 4, author: { login: "carol" }, repository: { name: "code" }, createdAt: "2026-01-15T10:00:00Z", mergedAt: null, state: "OPEN",
+        reviews: { nodes: [{ author: { login: "bob" }, state: "COMMENTED", createdAt: "2026-01-15T14:00:00Z" }]},
+        comments: { nodes: [] }},
+      { number: 5, author: { login: "dave" }, repository: { name: "code" }, createdAt: "2026-01-18T10:00:00Z", mergedAt: "2026-01-19T10:00:00Z", state: "MERGED",
+        reviews: { nodes: [
+          { author: { login: "alice" }, state: "APPROVED", createdAt: "2026-01-18T14:00:00Z" },
+          { author: { login: "carol" }, state: "APPROVED", createdAt: "2026-01-18T15:00:00Z" },
+        ]},
+        comments: { nodes: [] }},
+      { number: 6, author: { login: "bob" }, repository: { name: "web" }, createdAt: "2026-01-20T10:00:00Z", mergedAt: "2026-01-21T10:00:00Z", state: "MERGED",
+        reviews: { nodes: [{ author: { login: "carol" }, state: "APPROVED", createdAt: "2026-01-20T14:00:00Z" }]},
+        comments: { nodes: [{ author: { login: "alice" }, createdAt: "2026-01-20T16:00:00Z" }] }},
+      { number: 7, author: { login: "dave" }, repository: { name: "web" }, createdAt: "2026-01-22T10:00:00Z", mergedAt: null, state: "OPEN",
+        reviews: { nodes: [{ author: { login: "bob" }, state: "CHANGES_REQUESTED", createdAt: "2026-01-22T14:00:00Z" }]},
+        comments: { nodes: [{ author: { login: "bob" }, createdAt: "2026-01-22T15:00:00Z" }] }},
+      { number: 8, author: { login: "alice" }, repository: { name: "code" }, createdAt: "2026-01-25T10:00:00Z", mergedAt: "2026-01-26T10:00:00Z", state: "MERGED",
+        reviews: { nodes: [{ author: { login: "dave" }, state: "APPROVED", createdAt: "2026-01-25T14:00:00Z" }]},
+        comments: { nodes: [] }},
+    ]
+  };
+  document.getElementById("jsonInput").value = JSON.stringify(sample, null, 2);
+  loadJSON();
+}
+
+// Token persistence
+const savedToken = localStorage.getItem("gh_pat");
+if (savedToken) document.getElementById("token").value = savedToken;
+
+function getToken() {
+  const t = document.getElementById("token").value.trim();
+  if (t) localStorage.setItem("gh_pat", t);
+  return t;
+}
+
+function getDateRange() {
+  const period = document.getElementById("period").value;
+  const now = new Date();
+  let since, until;
+
+  if (period === "last-month") {
+    const firstThisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const lastPrev = new Date(firstThisMonth - 1);
+    since = new Date(lastPrev.getFullYear(), lastPrev.getMonth(), 1);
+    until = lastPrev;
+  } else if (period === "trailing-30") {
+    until = now;
+    since = new Date(now - 30 * 86400000);
+  } else if (period === "trailing-90") {
+    until = now;
+    since = new Date(now - 90 * 86400000);
+  } else {
+    since = new Date(document.getElementById("since").value);
+    until = new Date(document.getElementById("until").value);
+  }
+
+  return {
+    since: since.toISOString().slice(0, 10),
+    until: until.toISOString().slice(0, 10),
+  };
+}
+
+function onPeriodChange() {
+  const custom = document.getElementById("period").value === "custom";
+  document.getElementById("customDates").style.display = custom ? "flex" : "none";
+}
+
+function setStatus(msg) {
+  document.getElementById("status").innerHTML = msg;
+}
+
+async function ghGraphQL(query, variables) {
+  const token = getToken();
+  const resp = await fetch("https://api.github.com/graphql", {
+    method: "POST",
+    headers: {
+      Authorization: `bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ query, variables }),
+  });
+  if (!resp.ok) {
+    const text = await resp.text();
+    throw new Error(`GitHub API ${resp.status}: ${text}`);
+  }
+  return resp.json();
+}
+
+const SEARCH_QUERY = `
+query($q: String!, $cursor: String) {
+  search(query: $q, type: ISSUE, first: 100, after: $cursor) {
+    issueCount
+    pageInfo { hasNextPage endCursor }
+    nodes {
+      ... on PullRequest {
+        number
+        author { login }
+        repository { name }
+        createdAt
+        mergedAt
+        state
+        reviews(first: 100) {
+          nodes {
+            author { login }
+            state
+            createdAt
+          }
+        }
+        comments(first: 50) {
+          nodes {
+            author { login }
+            createdAt
+          }
+        }
+      }
+    }
+  }
+}`;
+
+async function fetchAllPRs(searchQuery) {
+  let all = [];
+  let cursor = null;
+  let total = 0;
+  let page = 0;
+
+  while (true) {
+    page++;
+    const data = await ghGraphQL(SEARCH_QUERY, { q: searchQuery, cursor });
+    const search = data.data.search;
+    if (page === 1) total = search.issueCount;
+    const nodes = search.nodes.filter(Boolean);
+    all = all.concat(nodes);
+    setStatus(`<span class="spinner">&#x21BB;</span> Fetching PRs... ${all.length} / ${total}`);
+    if (!search.pageInfo.hasNextPage) break;
+    cursor = search.pageInfo.endCursor;
+  }
+  return all;
+}
+
+function buildLeaderboard(prs, since, until) {
+  const stats = {};
+  const sinceDate = new Date(since);
+  const untilDate = new Date(until + "T23:59:59");
+
+  function ensure(user, repo) {
+    if (!stats[user]) stats[user] = {};
+    if (!stats[user][repo]) {
+      stats[user][repo] = {
+        prs_opened: 0, prs_merged: 0,
+        approvals_given: 0, changes_requested: 0,
+        review_comments: 0, pr_comments: 0,
+      };
+    }
+  }
+
+  for (const pr of prs) {
+    const repo = pr.repository.name;
+    const author = pr.author?.login || "(ghost)";
+    ensure(author, repo);
+    stats[author][repo].prs_opened++;
+
+    if (pr.mergedAt) {
+      const d = new Date(pr.mergedAt);
+      if (d >= sinceDate && d <= untilDate) {
+        stats[author][repo].prs_merged++;
+      }
+    }
+
+    for (const review of (pr.reviews?.nodes || [])) {
+      const reviewer = review.author?.login || "(ghost)";
+      const d = new Date(review.createdAt);
+      if (d < sinceDate || d > untilDate) continue;
+      ensure(reviewer, repo);
+      if (review.state === "APPROVED") stats[reviewer][repo].approvals_given++;
+      else if (review.state === "CHANGES_REQUESTED") stats[reviewer][repo].changes_requested++;
+      else if (review.state === "COMMENTED") stats[reviewer][repo].review_comments++;
+    }
+
+    for (const comment of (pr.comments?.nodes || [])) {
+      const commenter = comment.author?.login || "(ghost)";
+      const d = new Date(comment.createdAt);
+      if (d < sinceDate || d > untilDate) continue;
+      ensure(commenter, repo);
+      stats[commenter][repo].pr_comments++;
+    }
+  }
+
+  return stats;
+}
+
+function computeTotals(userRepos) {
+  const t = { prs_opened: 0, prs_merged: 0, approvals_given: 0,
+              changes_requested: 0, review_comments: 0, pr_comments: 0 };
+  for (const m of Object.values(userRepos)) {
+    for (const k of Object.keys(t)) t[k] += m[k];
+  }
+  t.total_reviews = t.approvals_given + t.changes_requested + t.review_comments;
+  t.total_activity = t.prs_opened + t.total_reviews + t.pr_comments;
+  return t;
+}
+
+function populateFilters(stats) {
+  const repos = new Set();
+  const users = new Set();
+  for (const [user, userRepos] of Object.entries(stats)) {
+    users.add(user);
+    for (const repo of Object.keys(userRepos)) repos.add(repo);
+  }
+
+  const repoSelect = document.getElementById("repoFilter");
+  const userSelect = document.getElementById("userFilter");
+  const prevRepo = repoSelect.value;
+  const prevUser = userSelect.value;
+
+  repoSelect.innerHTML = '<option value="">All Repos</option>';
+  for (const r of [...repos].sort()) {
+    repoSelect.innerHTML += `<option value="${r}">${r}</option>`;
+  }
+
+  userSelect.innerHTML = '<option value="">All Users</option>';
+  for (const u of [...users].sort()) {
+    userSelect.innerHTML += `<option value="${u}">${u}</option>`;
+  }
+
+  repoSelect.value = prevRepo;
+  userSelect.value = prevUser;
+}
+
+function numCell(val, threshold = 10) {
+  if (val === 0) return `<td class="num num-zero">-</td>`;
+  const cls = val >= threshold ? "num num-high" : "num";
+  return `<td class="${cls}">${val}</td>`;
+}
+
+function renderTable() {
+  const repoFilter = document.getElementById("repoFilter").value;
+  const userFilter = document.getElementById("userFilter").value;
+  const minActivity = parseInt(document.getElementById("minActivity").value);
+
+  // Build filtered user list with totals
+  let users = [];
+  for (const [user, repos] of Object.entries(leaderboard)) {
+    if (userFilter && user !== userFilter) continue;
+    let filteredRepos = repos;
+    if (repoFilter) {
+      filteredRepos = {};
+      if (repos[repoFilter]) filteredRepos[repoFilter] = repos[repoFilter];
+    }
+    if (Object.keys(filteredRepos).length === 0) continue;
+    const totals = computeTotals(filteredRepos);
+    if (totals.total_activity < minActivity) continue;
+    users.push({ user, repos: filteredRepos, totals });
+  }
+
+  // Sort
+  const { key, dir } = currentSort;
+  users.sort((a, b) => {
+    const av = a.totals[key] || 0;
+    const bv = b.totals[key] || 0;
+    return dir === "desc" ? bv - av : av - bv;
+  });
+
+  // Column definitions
+  const cols = [
+    { label: "User", key: null, sortable: false },
+    { label: "Repo", key: null, sortable: false },
+    { label: "Opened", key: "prs_opened" },
+    { label: "Merged", key: "prs_merged" },
+    { label: "Approvals", key: "approvals_given" },
+    { label: "Chg Req", key: "changes_requested" },
+    { label: "Rvw Cmts", key: "review_comments" },
+    { label: "PR Cmts", key: "pr_comments" },
+    { label: "Reviews", key: "total_reviews" },
+    { label: "Total", key: "total_activity" },
+  ];
+
+  let html = "<table><thead><tr>";
+  for (const col of cols) {
+    let cls = "";
+    if (col.key === currentSort.key) {
+      cls = currentSort.dir === "asc" ? "sorted-asc" : "sorted-desc";
+    }
+    const onclick = col.key ? `onclick="sortBy('${col.key}')"` : "";
+    html += `<th class="${cls}" ${onclick}>${col.label}</th>`;
+  }
+  html += "</tr></thead><tbody>";
+
+  let rank = 0;
+  for (const { user, repos, totals } of users) {
+    rank++;
+    const rankCls = rank <= 3 ? `rank rank-${rank}` : "rank";
+    const sortedRepos = Object.entries(repos)
+      .map(([name, m]) => ({ name, ...m, activity: m.prs_opened + m.approvals_given + m.changes_requested + m.review_comments + m.pr_comments }))
+      .filter(r => r.activity > 0)
+      .sort((a, b) => b.activity - a.activity);
+
+    let first = true;
+    for (const r of sortedRepos) {
+      html += "<tr>";
+      if (first) {
+        html += `<td class="user-cell"><span class="${rankCls}">#${rank}</span> ${user}</td>`;
+      } else {
+        html += "<td></td>";
+      }
+      html += `<td>${r.name}</td>`;
+      html += numCell(r.prs_opened, 5);
+      html += numCell(r.prs_merged, 5);
+      html += numCell(r.approvals_given, 5);
+      html += numCell(r.changes_requested, 3);
+      html += numCell(r.review_comments, 5);
+      html += numCell(r.pr_comments, 5);
+      const rvw = r.approvals_given + r.changes_requested + r.review_comments;
+      html += numCell(rvw, 10);
+      html += numCell(r.activity, 10);
+      html += "</tr>";
+      first = false;
+    }
+
+    // Total row if multiple repos
+    if (sortedRepos.length > 1) {
+      html += `<tr class="total-row">`;
+      html += `<td></td><td>TOTAL</td>`;
+      html += numCell(totals.prs_opened, 5);
+      html += numCell(totals.prs_merged, 5);
+      html += numCell(totals.approvals_given, 5);
+      html += numCell(totals.changes_requested, 3);
+      html += numCell(totals.review_comments, 5);
+      html += numCell(totals.pr_comments, 5);
+      html += numCell(totals.total_reviews, 10);
+      html += numCell(totals.total_activity, 10);
+      html += "</tr>";
+    }
+  }
+
+  html += "</tbody></table>";
+
+  if (users.length === 0) {
+    html = '<div class="empty-state"><h2>No data</h2><p class="help-text">No PR activity found for the selected filters.</p></div>';
+  }
+
+  document.getElementById("tableContainer").innerHTML = html;
+  setStatus(`Showing <span class="count">${users.length}</span> contributors across <span class="count">${rawPRs.length}</span> PRs`);
+}
+
+function sortBy(key) {
+  if (currentSort.key === key) {
+    currentSort.dir = currentSort.dir === "desc" ? "asc" : "desc";
+  } else {
+    currentSort.key = key;
+    currentSort.dir = "desc";
+  }
+  renderTable();
+}
+
+async function fetchData() {
+  const token = getToken();
+  if (!token) { alert("Enter a GitHub PAT first."); return; }
+
+  const btn = document.getElementById("fetchBtn");
+  btn.disabled = true;
+  btn.textContent = "Fetching...";
+
+  try {
+    const { since, until } = getDateRange();
+    document.getElementById("periodDisplay").textContent = `${since} to ${until}`;
+
+    const repoFilter = document.getElementById("repoFilter").value;
+    let orgPart = `org:${ORG}`;
+    if (repoFilter) orgPart = `repo:${ORG}/${repoFilter}`;
+
+    const searchQuery = `${orgPart} type:pr created:${since}..${until}`;
+    setStatus(`<span class="spinner">&#x21BB;</span> Searching: <code>${searchQuery}</code>`);
+
+    rawPRs = await fetchAllPRs(searchQuery);
+    leaderboard = buildLeaderboard(rawPRs, since, until);
+    populateFilters(leaderboard);
+    renderTable();
+  } catch (e) {
+    setStatus(`<span style="color:var(--red)">Error: ${e.message}</span>`);
+    console.error(e);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Fetch";
+  }
+}
+
+// Set default date range display
+const { since, until } = getDateRange();
+document.getElementById("periodDisplay").textContent = `${since} to ${until}`;
+</script>
+</body>
+</html>
